@@ -27,6 +27,19 @@
       "rules": {
         "react-hooks/exhaustive-deps": "off" // this is fine
       }
+    },
+    {
+      // The tokenizer, .d.ts reader and README parser are index-driven loops over
+      // untrusted input, written this way on purpose.
+      "files": ["components/SdkExplorer/SdkExplorer.mdx"],
+      "rules": {
+        "no-await-in-loop": "off",
+        "no-continue": "off",
+        "no-loop-func": "off",
+        "no-param-reassign": "off",
+        "no-plusplus": "off",
+        "react-hooks/exhaustive-deps": "off"
+      }
     }
   ],
   "rules": {
