@@ -1,6 +1,6 @@
 ---
 title: "SdkExplorer"
-description: "Turn a JavaScript SDK into a browsable reference page with install snippets, its README, a typed API reference, and source."
+description: "Turn your SDKs into a docs page with install snippets, README, a typed API reference, and source, from npm, PyPI, NuGet, RubyGems, and Go."
 author: "ReadMe"
 version: "1.0.0"
 license: "MIT"
@@ -125,6 +125,10 @@ export const SDKX_CSS = `
 .sdkx-empty{padding:24px 0;color:var(--sx-muted)}
 .sdkx-skel{height:12px;margin:8px 0;border-radius:4px;background:var(--sx-hover)}
 @media (max-width:640px){.sdkx-actions{width:100%}.sdkx .sdkx-find{width:100%}}
+.sdkx-langs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.sdkx .sdkx-lang{font:inherit;font-size:13px;line-height:1.4;padding:4px 12px;border-radius:999px;border:1px solid var(--sx-bd);background:none;color:var(--sx-muted);cursor:pointer}
+.sdkx .sdkx-lang.is-on{color:var(--sx-text);border-color:var(--sx-text);font-weight:600}
+.sdkx button:focus-visible,.sdkx [role=tabpanel]:focus-visible{outline:2px solid var(--sx-link);outline-offset:2px}
 `;
 
 export const sdkxSafeUrl = (u, base, allowMail) => {
@@ -469,7 +473,7 @@ export const sdkxTypeNodes = (toks, names, go) => {
     const t = toks[k];
     if (sp[k]) out.push(' ');
     if (t.t === 'id' && names && names.has(t.v)) {
-      out.push(<a key={k} className="sdkx-tref" href={`#${  t.v}`} onClick={e => { e.preventDefault(); go(t.v); }}>{t.v}</a>);
+      out.push(<a key={k} className="sdkx-tref" href={`#${t.v}`} onClick={e => { e.preventDefault(); go(t.v); }}>{t.v}</a>);
     } else if (t.t === 'str' || t.t === 'tpl' || t.t === 'num') {
       out.push(<span key={k} className="sdkx-ts">{t.v}</span>);
     } else if (t.t === 'kw' || (t.t === 'id' && SDKX_TS_PRIM.has(t.v))) {
@@ -552,7 +556,7 @@ export const sdkxMembers = body => sdkxTop(body, [';', ',']).map(p => {
     let j = e + 1;
     let optional = false;
     if (p[j] && p[j].v === '?') { optional = true; j++; }
-    return { name: `[${  sdkxTypeText(p.slice(k + 1, e))  }]`, index: true, optional, type: p[j] && p[j].v === ':' ? p.slice(j + 1) : [], doc, readonly };
+    return { name: `[${sdkxTypeText(p.slice(k + 1, e))}]`, index: true, optional, type: p[j] && p[j].v === ':' ? p.slice(j + 1) : [], doc, readonly };
   }
   if (a.v === '(' || a.v === '<' || a.v === 'new') return { name: a.v === 'new' ? 'new' : '(call)', type: p.slice(k), doc };
   let j = k + 1;
@@ -696,7 +700,7 @@ export const sdkxParseDts = (text, file) => {
       if (fns[nm.v]) {
         fns[nm.v].overloads.push(o);
         fns[nm.v].exported = fns[nm.v].exported || exported;
-        fns[nm.v].src += `\n${  o.src}`;
+        fns[nm.v].src += `\n${o.src}`;
       } else {
         fns[nm.v] = { kind: 'function', name: nm.v, overloads: [o], doc: doc0, exported, file, src: o.src };
         decls.push(fns[nm.v]);
@@ -750,7 +754,7 @@ export const sdkxReadmeDescs = md => {
       const l = ls[j];
       if (!l.trim()) break;
       if (l.match(/^\s*/)[0].length <= ind || /^\s*[-*+]\s/.test(l)) break;
-      text += ` ${  l.trim()}`;
+      text += ` ${l.trim()}`;
     }
     const name = m[2].split('.').pop();
     if (!map[name] && text.trim()) map[name] = text.trim();
@@ -934,7 +938,7 @@ export const sdkxMd = (src, base, inlineOnly, opts) => {
   // Builds React elements directly — raw HTML from the README is never injected;
   // only a short list of inline tags and <img>/<a> are translated.
   let key = 0;
-  const k = () => `m${  key++}`;
+  const k = () => `m${key++}`;
   const resolve = (u, img) => {
     const s = String(u || '').trim().replace(/^<|>$/g, '');
     if (s[0] === '#') return img ? '' : /^#[\w\-.:%]*$/.test(s) ? s : '';
@@ -949,7 +953,7 @@ export const sdkxMd = (src, base, inlineOnly, opts) => {
   const imgSize = tag => {
     const w = /\bwidth=["']?(\d+)(?:px)?["']?/i.exec(tag);
     const h = /\bheight=["']?(\d+)(?:px)?["']?/i.exec(tag);
-    return w ? { width: `${+w[1]  }px`, height: 'auto' } : h ? { height: `${+h[1]  }px`, width: 'auto' } : undefined;
+    return w ? { width: `${+w[1]}px`, height: 'auto' } : h ? { height: `${+h[1]}px`, width: 'auto' } : undefined;
   };
   const inline = s => {
     const out = [];
@@ -1054,7 +1058,7 @@ export const sdkxMd = (src, base, inlineOnly, opts) => {
         const fence = m[1];
         const lang = l.slice(m[0].length).trim().split(/\s+/)[0] || '';
         const ind = l.match(/^ */)[0].length;
-        const close = new RegExp(`^ {0,3}${  fence[0] === '`' ? '`' : '~'  }{${  fence.length  },}\\s*$`);
+        const close = new RegExp(`^ {0,3}${fence[0] === '`' ? '`' : '~'}{${fence.length},}\\s*$`);
         const body = [];
         i++;
         while (i < ls.length && !close.test(ls[i])) { body.push(ls[i].slice(Math.min(ind, ls[i].match(/^ */)[0].length))); i++; }
@@ -1065,7 +1069,7 @@ export const sdkxMd = (src, base, inlineOnly, opts) => {
       if ((m = /^ {0,3}(#{1,6})(?:[ \t]+(.*))?$/.exec(l))) {
         m[2] = String(m[2] || '').trimEnd().replace(/(?:^|\s)#+$/, '').trimEnd();
         if (first && m[1].length === 1) { i++; continue; }
-        const H = `h${  Math.min(6, m[1].length + shift)}`;
+        const H = `h${Math.min(6, m[1].length + shift)}`;
         out.push(<H key={k()}>{inline(m[2])}</H>);
         i++;
         continue;
@@ -1148,7 +1152,7 @@ export const sdkxMd = (src, base, inlineOnly, opts) => {
         p.push(ls[i].trim());
         i++;
       }
-      if (setext) { const H = `h${  Math.min(6, setext + shift)}`; out.push(<H key={k()}>{inline(p.join(' '))}</H>); }
+      if (setext) { const H = `h${Math.min(6, setext + shift)}`; out.push(<H key={k()}>{inline(p.join(' '))}</H>); }
       else out.push(<p key={k()}>{inline(p.join('\n'))}</p>);
     }
     return out;
@@ -1169,23 +1173,39 @@ export const sdkxSave = (text, name, type) => {
 
 export const sdkxBytes = n => {
   if (n === null || n === undefined || Number.isNaN(Number(n))) return '—';
-  if (n < 1024) return `${n  } B`;
-  if (n < 1048576) return `${(n / 1024).toFixed(n < 102400 ? 1 : 0)  } KB`;
-  return `${(n / 1048576).toFixed(2)  } MB`;
+  if (n < 1024) return `${n} B`;
+  if (n < 1048576) return `${(n / 1024).toFixed(n < 102400 ? 1 : 0)} KB`;
+  return `${(n / 1048576).toFixed(2)} MB`;
 };
 
-export const sdkxFetch = async (url, as) => {
-  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timer = ctl ? setTimeout(() => ctl.abort(), 25000) : null;
-  try {
-    const res = await fetch(url, ctl ? { signal: ctl.signal } : undefined);
-    if (!res.ok) throw new Error(`HTTP ${  res.status  } for ${  url}`);
-    if (as === 'json') return await res.json();
-    if (as === 'buf') return await res.arrayBuffer();
-    return await res.text();
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
+export const SDKX_CACHE = new Map();
+
+export const sdkxFetch = (url, as) => {
+  // Responses are cached per URL for the page's lifetime (up to 80), so switching versions
+  // or reopening a file doesn't download it again. Failed requests are not cached.
+  const key = `${as || 'text'} ${url}`;
+  if (SDKX_CACHE.has(key)) return SDKX_CACHE.get(key);
+  const req = (async () => {
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), 25000) : null;
+    try {
+      const res = await fetch(url, ctl ? { signal: ctl.signal } : undefined);
+      if (!res.ok) {
+        const err = new Error(`HTTP ${res.status} for ${url}`);
+        err.status = res.status;
+        throw err;
+      }
+      if (as === 'json') return await res.json();
+      if (as === 'buf') return await res.arrayBuffer();
+      return await res.text();
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  })();
+  req.catch(() => SDKX_CACHE.delete(key));
+  if (SDKX_CACHE.size >= 80) SDKX_CACHE.delete(SDKX_CACHE.keys().next().value);
+  SDKX_CACHE.set(key, req);
+  return req;
 };
 
 export const sdkxSri = async buf => {
@@ -1194,7 +1214,7 @@ export const sdkxSri = async buf => {
     const b = new Uint8Array(await window.crypto.subtle.digest('SHA-384', buf));
     let s = '';
     for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
-    return `sha384-${  btoa(s)}`;
+    return `sha384-${btoa(s)}`;
   } catch (e) {
     return '';
   }
@@ -1221,41 +1241,308 @@ export const sdkxParseUrl = u => {
   return { cdn: '', pkg: '', spec: '', path: '', url: s };
 };
 
-export const sdkxEntry = pj => {
+export const sdkxCond = (v, depth = 0) => {
+  // Resolves an `exports` target (string, fallback array or conditions object) to a JS file,
+  // preferring browser and ESM builds. Type files are skipped here.
+  if (depth > 6 || v === null || v === undefined) return '';
+  if (typeof v === 'string') return /\.d\.[cm]?ts$/.test(v) ? '' : v;
+  if (Array.isArray(v)) {
+    for (let i = 0; i < v.length; i++) {
+      const r = sdkxCond(v[i], depth + 1);
+      if (r) return r;
+    }
+    return '';
+  }
+  if (typeof v !== 'object') return '';
+  const order = ['browser', 'import', 'module', 'default', 'require', 'node'];
+  for (let i = 0; i < order.length; i++) {
+    const r = sdkxCond(v[order[i]], depth + 1);
+    if (r) return r;
+  }
+  return '';
+};
+
+export const sdkxDot = ex => {
+  // The "." entry of an `exports` map (or the map itself when it has no subpaths).
+  if (!ex || typeof ex !== 'object' || Array.isArray(ex)) return ex;
+  if (ex['.'] !== undefined) return ex['.'];
+  return Object.keys(ex).some(k => k[0] === '.') ? undefined : ex;
+};
+
+export const sdkxFind = (files, p, exts) => {
+  // The first of p, p + ext and p/index + ext that the package contains. Folders such as
+  // "main": "./lib" resolve to lib/index.js. Without a file list, p is trusted as given.
+  const base = `/${String(p || '').replace(/^\.?\//, '').replace(/\/$/, '')}`;
+  if (!files) return /\.[a-z0-9]+$/i.test(base) ? base : base + exts[0];
+  const has = n => files.some(f => f.name === n);
+  if (has(base)) return base;
+  for (let i = 0; i < exts.length; i++) {
+    if (has(base + exts[i])) return base + exts[i];
+    if (has(`${base}/index${exts[i]}`)) return `${base}/index${exts[i]}`;
+  }
+  return '';
+};
+
+export const sdkxEntry = (pj, files) => {
+  // The file to read: a browser bundle first (jsdelivr, unpkg, browser), then the `exports`
+  // map, then module and main.
   if (!pj) return '';
-  const pick = v => (typeof v === 'string' && v ? v : '');
-  let p = pick(pj.jsdelivr) || pick(pj.unpkg) || pick(pj.browser) || pick(pj.main) || 'index.js';
-  p = `/${  p.replace(/^\.?\//, '')}`;
-  if (!/\.[a-z0-9]+$/i.test(p)) p += '.js';
-  return p;
+  const str = v => (typeof v === 'string' && v ? v : '');
+  const ex = pj.exports && typeof pj.exports === 'object' && !Array.isArray(pj.exports) ? pj.exports : null;
+  // Packages with only subpath exports (import "pkg/app") fall back to their first subpath.
+  const sub = ex ? Object.keys(ex).filter(k => k.indexOf('./') === 0 && k.indexOf('*') === -1 && !/\.json$/.test(k)).map(k => sdkxCond(ex[k])).find(Boolean) : '';
+  const cands = [str(pj.jsdelivr), str(pj.unpkg), str(pj.browser), sdkxCond(sdkxDot(pj.exports)), str(pj.module), str(pj.main), sub, 'index'];
+  for (let i = 0; i < cands.length; i++) {
+    const hit = cands[i] ? sdkxFind(files, cands[i], ['.js', '.mjs', '.cjs']) : '';
+    if (hit) return hit;
+  }
+  return '';
+};
+
+export const sdkxTypesCond = (v, depth = 0) => {
+  // The first `types` target (or .d.ts string) anywhere in an `exports` entry.
+  if (depth > 6 || v === null || v === undefined) return '';
+  if (typeof v === 'string') return /\.d\.[cm]?ts$/.test(v) ? v : '';
+  if (Array.isArray(v)) {
+    for (let i = 0; i < v.length; i++) {
+      const r = sdkxTypesCond(v[i], depth + 1);
+      if (r) return r;
+    }
+    return '';
+  }
+  if (typeof v !== 'object') return '';
+  if (typeof v.types === 'string') return v.types;
+  const keys = Object.keys(v);
+  for (let i = 0; i < keys.length; i++) {
+    const r = sdkxTypesCond(v[keys[i]], depth + 1);
+    if (r) return r;
+  }
+  return '';
 };
 
 export const sdkxTypesPath = (pj, files, path) => {
-  const norm = p => `/${  String(p).replace(/^\.?\//, '')}`;
-  const has = p => !files || files.some(f => f.name === p);
-  let p = pj && (pj.types || pj.typings);
-  if (!p && pj && pj.exports && typeof pj.exports === 'object') {
-    const dot = pj.exports['.'] || pj.exports;
-    const t = dot && typeof dot === 'object' ? dot.types || (dot.import && dot.import.types) || (dot.require && dot.require.types) : '';
-    if (typeof t === 'string') p = t;
-  }
-  if (p) {
-    p = norm(p);
-    if (!/\.d\.[cm]?ts$/.test(p)) p = `${p.replace(/\.[cm]?js$/, '')  }.d.ts`;
-    if (has(p)) return p;
+  // types/typings, then `exports` types conditions, then typesVersions, then common
+  // locations next to the entry file, then the shortest .d.ts in the package.
+  const exts = ['.d.ts', '.d.mts', '.d.cts'];
+  const toDts = p => String(p).replace(/\.([cm]?)js$/, '.d.$1ts');
+  const p = pj ? pj.types || pj.typings || sdkxTypesCond(sdkxDot(pj.exports)) : '';
+  if (typeof p === 'string' && p) {
+    const hit = sdkxFind(files, toDts(p), exts);
+    if (hit) return hit;
+    const tv = pj.typesVersions && typeof pj.typesVersions === 'object' ? pj.typesVersions[Object.keys(pj.typesVersions)[0]] : null;
+    const rel = p.replace(/^\.?\//, '');
+    const to = tv && (tv[rel] || tv['*']);
+    if (Array.isArray(to) && typeof to[0] === 'string') {
+      const hit2 = sdkxFind(files, toDts(to[0].replace('*', rel)), exts);
+      if (hit2) return hit2;
+    }
   }
   if (!files) return '';
-  const cands = [path ? path.replace(/(\.min)?\.[cm]?js$/, '.d.ts') : '', '/index.d.ts', '/dist/index.d.ts', '/types/index.d.ts', '/lib/index.d.ts'];
-  for (let i = 0; i < cands.length; i++) if (cands[i] && has(cands[i])) return cands[i];
-  const any = files.find(f => /\.d\.ts$/.test(f.name));
+  const guess = [path ? path.replace(/(\.min)?\.[cm]?js$/, '') : '', 'index', 'dist/index', 'types/index', 'lib/index', 'build/index'];
+  for (let i = 0; i < guess.length; i++) {
+    const hit = guess[i] ? sdkxFind(files, guess[i], exts) : '';
+    if (/\.d\.[cm]?ts$/.test(hit)) return hit;
+  }
+  const any = files.filter(f => /\.d\.[cm]?ts$/.test(f.name)).sort((a, b) => a.name.length - b.name.length)[0];
   return any ? any.name : '';
+};
+
+export const sdkxVerCmp = (a, b) => {
+  // Orders version strings: numeric parts first, then a pre-release sorts before its release.
+  const split = v => {
+    const s = String(v).replace(/^v/i, '').split('+')[0];
+    return { n: s.split(/[-a-z]/i)[0].split('.').map(x => parseInt(x, 10) || 0), pre: /[-a-z]/i.test(s) ? s : '' };
+  };
+  const x = split(a);
+  const y = split(b);
+  for (let i = 0; i < Math.max(x.n.length, y.n.length); i++) {
+    const d = (x.n[i] || 0) - (y.n[i] || 0);
+    if (d) return d;
+  }
+  if (x.pre && !y.pre) return -1;
+  if (y.pre && !x.pre) return 1;
+  return x.pre < y.pre ? -1 : x.pre > y.pre ? 1 : 0;
+};
+
+export const SDKX_REGS = {
+  npm: { label: 'JavaScript', site: 'npm' },
+  pypi: { label: 'Python', site: 'PyPI' },
+  nuget: { label: '.NET', site: 'NuGet' },
+  gem: { label: 'Ruby', site: 'RubyGems' },
+  go: { label: 'Go', site: 'the Go module proxy' },
+};
+
+export const SDKX_REG_ALIAS = { npm: 'npm', js: 'npm', node: 'npm', pypi: 'pypi', pip: 'pypi', python: 'pypi', nuget: 'nuget', dotnet: 'nuget', gem: 'gem', rubygems: 'gem', ruby: 'gem', go: 'go', golang: 'go' };
+
+export const sdkxSpec = str => {
+  // "pypi:requests@2.32.3", "Python=pypi:requests" or "@scope/name" (npm) -> { reg, name, ver, label }
+  let s = String(str || '').trim();
+  let label = '';
+  const eq = s.indexOf('=');
+  if (eq > 0) {
+    label = s.slice(0, eq).trim();
+    s = s.slice(eq + 1).trim();
+  }
+  let reg = 'npm';
+  const m = /^([a-z]+):(.+)$/i.exec(s);
+  if (m && SDKX_REG_ALIAS[m[1].toLowerCase()]) {
+    reg = SDKX_REG_ALIAS[m[1].toLowerCase()];
+    s = m[2].trim();
+  }
+  let ver = '';
+  const at = s.lastIndexOf('@');
+  if (at > 0) {
+    ver = s.slice(at + 1);
+    s = s.slice(0, at);
+  }
+  return s ? { reg, name: s, ver, label: label || SDKX_REGS[reg].label } : null;
+};
+
+export const sdkxSpecs = str => String(str || '').split(/[,\n]/).map(sdkxSpec).filter(Boolean).slice(0, 8);
+
+export const sdkxLoadReg = async (reg, name, ver, get) => {
+  // Python, .NET, Ruby and Go packages, from registries that allow browser requests. They don't
+  // serve readable source or type files, so these packages get the Overview and Files tabs.
+  const enc = encodeURIComponent;
+  const link = (label, url) => (url && sdkxSafeUrl(url) ? [label, sdkxSafeUrl(url)] : null);
+  const deps = list => ({ l: 'Dependencies', v: String(list.length), t: list.join(', ') });
+  if (reg === 'pypi') {
+    const all = await get(`https://pypi.org/pypi/${enc(name)}/json`, 'json');
+    const latest = all.info.version;
+    const j = ver && ver !== latest ? await get(`https://pypi.org/pypi/${enc(name)}/${enc(ver)}/json`, 'json') : all;
+    const i = j.info;
+    const id = i.name || name;
+    const pin = i.version === latest ? '' : `==${i.version}`;
+    const req = (i.requires_dist || []).filter(d => !/extra\s*==/.test(d)).map(d => d.split(/[\s;<>=!~[(]/)[0]);
+    const urls = i.project_urls || {};
+    const lic = (i.classifiers || []).filter(c => /^License :: /.test(c)).map(c => c.split(' :: ').pop());
+    return {
+      pkg: id,
+      version: i.version,
+      versions: Object.keys(all.releases || {}).filter(k => (all.releases[k] || []).length).sort((a, b) => sdkxVerCmp(b, a)),
+      tags: { latest },
+      title: id,
+      desc: i.summary || '',
+      author: i.author || i.maintainer || String(i.author_email || '').replace(/\s*<.*$/, ''),
+      license: i.license_expression || (i.license && i.license.length < 40 ? i.license : '') || lic.join(', '),
+      links: [link('PyPI', `https://pypi.org/project/${enc(id)}/${enc(i.version)}/`)].concat(Object.keys(urls).slice(0, 4).map(k => link(k, urls[k])), [link('Homepage', i.home_page)]).filter(Boolean),
+      readme: i.description || '',
+      files: (j.urls || []).map(f => ({ name: f.filename, size: f.size, url: f.url })),
+      facts: [i.requires_python ? { l: 'Python', v: i.requires_python, mono: 1 } : null, { l: 'Files', v: String((j.urls || []).length) }, deps(req)].filter(Boolean),
+      snippets: [
+        { id: 'pip', label: 'pip', code: `pip install ${id}${pin}` },
+        { id: 'uv', label: 'uv', code: `uv add ${id}${pin}` },
+        { id: 'poetry', label: 'Poetry', code: `poetry add ${id}${pin ? `@${i.version}` : ''}` },
+      ],
+    };
+  }
+  if (reg === 'nuget') {
+    const lower = name.toLowerCase();
+    const flat = `https://api.nuget.org/v3-flatcontainer/${enc(lower)}/`;
+    const list = (await get(`${flat}index.json`, 'json')).versions || [];
+    const stable = list.filter(x => x.indexOf('-') === -1);
+    const latest = stable[stable.length - 1] || list[list.length - 1];
+    const v = ver && list.indexOf(ver) !== -1 ? ver : latest;
+    const xml = new DOMParser().parseFromString(await get(`${flat}${enc(v)}/${enc(lower)}.nuspec`, 'text'), 'application/xml');
+    const el = n => xml.getElementsByTagNameNS('*', n)[0];
+    const q = n => (el(n) ? el(n).textContent.trim() : '');
+    const attrs = (n, a) => Array.from(new Set(Array.from(xml.getElementsByTagNameNS('*', n)).map(x => x.getAttribute(a)).filter(Boolean)));
+    const id = q('id') || name;
+    const fws = attrs('group', 'targetFramework');
+    const lic = el('license');
+    const file = `${lower}.${v}.nupkg`;
+    const readme = q('readme') ? await get(`${flat}${enc(v)}/readme`, 'text').catch(() => '') : '';
+    return {
+      pkg: id,
+      version: v,
+      versions: list.slice().reverse(),
+      tags: { latest },
+      title: id,
+      desc: q('description').split('\n')[0],
+      author: q('authors'),
+      license: lic && lic.getAttribute('type') === 'expression' ? lic.textContent.trim() : '',
+      links: [link('NuGet', `https://www.nuget.org/packages/${enc(id)}/${enc(v)}`), link('Project', q('projectUrl')), link('Repository', el('repository') && el('repository').getAttribute('url'))].filter(Boolean),
+      readme: readme || q('description'),
+      files: [{ name: file, url: `${flat}${enc(v)}/${enc(file)}` }],
+      facts: [fws.length ? { l: fws.length === 1 ? 'Framework' : 'Frameworks', v: fws.length <= 2 ? fws.join(', ') : `${fws.length} targets`, t: fws.join(', ') } : null, deps(attrs('dependency', 'id'))].filter(Boolean),
+      snippets: [
+        { id: 'cli', label: '.NET CLI', code: `dotnet add package ${id}${v === latest ? '' : ` --version ${v}`}` },
+        { id: 'ref', label: 'PackageReference', lang: 'html', code: `<PackageReference Include="${id}" Version="${v}" />` },
+        { id: 'pm', label: 'Package Manager', code: `Install-Package ${id}${v === latest ? '' : ` -Version ${v}`}` },
+      ],
+    };
+  }
+  if (reg === 'gem') {
+    // RubyGems only allows browser requests for the latest version's details.
+    const g = await get(`https://rubygems.org/api/v1/gems/${enc(name)}.json`, 'json');
+    const minor = String(g.version).split('.').slice(0, 2).join('.');
+    return {
+      pkg: g.name,
+      version: g.version,
+      versions: [g.version],
+      tags: { latest: g.version },
+      title: g.name,
+      desc: '',
+      author: g.authors,
+      license: (g.licenses || []).join(', '),
+      links: [link('RubyGems', `https://rubygems.org/gems/${enc(g.name)}/versions/${enc(g.version)}`), link('Source', g.source_code_uri), link('Docs', g.documentation_uri), link('Homepage', g.homepage_uri)].filter(Boolean),
+      readme: g.info || '',
+      files: [{ name: `${g.name}-${g.version}.gem`, url: g.gem_uri }],
+      facts: [{ l: 'Downloads', v: Number(g.downloads || 0).toLocaleString('en-US') }, deps(((g.dependencies && g.dependencies.runtime) || []).map(d => d.name))],
+      snippets: [
+        { id: 'bundle', label: 'Bundler', code: `bundle add ${g.name}` },
+        { id: 'gemfile', label: 'Gemfile', lang: 'ruby', code: `gem "${g.name}", "~> ${minor}"` },
+        { id: 'gem', label: 'gem', code: `gem install ${g.name}` },
+      ],
+    };
+  }
+  // Go: the module proxy escapes capital letters as "!x".
+  const proxy = `https://proxy.golang.org/${name.replace(/[A-Z]/g, c => `!${c.toLowerCase()}`)}/@`;
+  const got = await Promise.all([get(`${proxy}v/list`, 'text').catch(() => ''), get(`${proxy}latest`, 'json').catch(() => null)]);
+  const latest = got[1] && got[1].Version;
+  const v = ver || latest;
+  if (!v) throw new Error(`Module ${name} not found`);
+  const listed = got[0].split('\n').map(x => x.trim()).filter(Boolean);
+  const mod = await get(`${proxy}v/${v}.mod`, 'text');
+  const info = await get(`${proxy}v/${v}.info`, 'json').catch(() => null);
+  const req = [];
+  const block = /^\s*require\s*\(([\s\S]*?)\)/gm;
+  const single = /^[ \t]*require[ \t]+([^\s(]\S*)[ \t]+\S+(.*)$/gm;
+  let m;
+  while ((m = block.exec(mod))) {
+    m[1].split('\n').forEach(l => {
+      const t = l.trim();
+      if (t && t.indexOf('//') !== 0 && !/\/\/\s*indirect/.test(t)) req.push(t.split(/\s+/)[0]);
+    });
+  }
+  while ((m = single.exec(mod))) if (!/indirect/.test(m[2])) req.push(m[1]);
+  const goVer = (/^go\s+(\S+)/m.exec(mod) || [])[1];
+  const repo = /^(github\.com|gitlab\.com|bitbucket\.org)\//.test(name) ? `https://${name.split('/').slice(0, 3).join('/')}` : '';
+  return {
+    pkg: name,
+    version: v,
+    versions: (listed.indexOf(v) === -1 ? listed.concat(v) : listed).sort((a, b) => sdkxVerCmp(b, a)),
+    tags: { latest },
+    title: name,
+    desc: '',
+    author: '',
+    license: '',
+    links: [link('pkg.go.dev', `https://pkg.go.dev/${name}@${v}`), link('Repository', repo)].filter(Boolean),
+    readme: `## go.mod\n\n\`\`\`go\n${mod.trim()}\n\`\`\`\n`,
+    files: [{ name: `${v}.zip`, url: `${proxy}v/${v}.zip` }],
+    facts: [goVer ? { l: 'Go', v: goVer, mono: 1 } : null, info && info.Time ? { l: 'Published', v: String(info.Time).slice(0, 10) } : null, deps(req)].filter(Boolean),
+    snippets: [
+      { id: 'get', label: 'go get', code: `go get ${name}@${v}` },
+      { id: 'import', label: 'Import', lang: 'go', code: `import "${name}"` },
+    ],
+  };
 };
 
 export const sdkxRepoUrl = pj => {
   const r = pj && pj.repository;
   let u = typeof r === 'string' ? r : r && r.url;
   if (!u) return '';
-  if (/^github:|^[\w-]+\/[\w.-]+$/.test(u)) u = `https://github.com/${  u.replace(/^github:/, '')}`;
+  if (/^github:|^[\w-]+\/[\w.-]+$/.test(u)) u = `https://github.com/${u.replace(/^github:/, '')}`;
   return u.replace(/^git\+/, '').replace(/^git:\/\//, 'https://').replace(/^ssh:\/\/git@/, 'https://').replace(/\.git$/, '');
 };
 
@@ -1275,8 +1562,8 @@ export const SdkxSource = ({ file, onBack, onSave }) => {
     try {
       if (code && pretty && text.length <= 3000000) return sdkxBeautify(sdkxTokenize(text));
     } catch (e) {
-    // fall through to the next option
-  }
+      // fall through to the next option
+    }
     let out;
     try { out = !code || text.length > 400000 ? null : sdkxLines(sdkxTokenize(text)); } catch (e) { out = null; }
     if (!out) out = text.split('\n').map(l => [{ t: 'ws', v: l }]);
@@ -1298,7 +1585,7 @@ export const SdkxSource = ({ file, onBack, onSave }) => {
   useEffect(() => {
     if (curLine < 0) return;
     if (curLine >= shown) { setAll(true); return; }
-    const el = box.current && box.current.querySelector(`[data-ln="${  curLine  }"]`);
+    const el = box.current && box.current.querySelector(`[data-ln="${curLine}"]`);
     if (el) box.current.scrollTop = Math.max(0, el.offsetTop - box.current.clientHeight / 2);
   }, [curLine, shown]);
   const step = d => { if (hits.length) setCur((cur + d + hits.length) % hits.length); };
@@ -1310,7 +1597,7 @@ export const SdkxSource = ({ file, onBack, onSave }) => {
       <div className="sdkx-codebar sdkx-srcbar">
         <span className="sdkx-srcname" title={file.path}>{file.path.replace(/^\//, '')}</span>
         <span className="sdkx-grow" />
-        <span className="sdkx-count">{q.trim() ? (hits.length ? `${Math.min(cur, hits.length - 1) + 1  } of ${  hits.length}` : 'No matches') : `${lines.length.toLocaleString()  } lines`}</span>
+        <span className="sdkx-count">{q.trim() ? (hits.length ? `${Math.min(cur, hits.length - 1) + 1} of ${hits.length}` : 'No matches') : `${lines.length.toLocaleString()} lines`}</span>
         <input className="sdkx-find" type="search" placeholder="Find in file" aria-label="Find in file" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); step(e.shiftKey ? -1 : 1); } }} />
         <button type="button" className="sdkx-icon" disabled={!hits.length} onClick={() => step(-1)} aria-label="Previous match">{'\u2191'}</button>
         <button type="button" className="sdkx-icon" disabled={!hits.length} onClick={() => step(1)} aria-label="Next match">{'\u2193'}</button>
@@ -1320,9 +1607,9 @@ export const SdkxSource = ({ file, onBack, onSave }) => {
         <SdkxCopyBtn className="sdkx-copy sdkx-copy--bar" text={() => file.text} label="Copy" />
         <button type="button" className="sdkx-copy sdkx-copy--bar" onClick={() => onSave(file)}>Download</button>
       </div>
-      <div className={`sdkx-viewer${  wrap ? ' sdkx-wrap' : ''}`} ref={box}>
+      <div className={`sdkx-viewer${wrap ? ' sdkx-wrap' : ''}`} ref={box}>
         {lines.slice(0, shown).map((l, i) => (
-          <div key={i} data-ln={i} className={`sdkx-ln${  i === curLine ? ' is-cur' : hitSet.has(i) ? ' is-hit' : ''}`}>
+          <div key={i} data-ln={i} className={`sdkx-ln${i === curLine ? ' is-cur' : hitSet.has(i) ? ' is-hit' : ''}`}>
             <span className="sdkx-gut">{i + 1}</span>
             <span className="sdkx-lc">{l.map(sdkxTokSpan)}</span>
           </div>
@@ -1346,7 +1633,7 @@ export const SdkxMembers = ({ rows, names, go, descs }) => (
         type = [<span key="o">(</span>];
         (m.params || []).forEach((p, j) => {
           if (j) type.push(', ');
-          type.push(<span key={`p${  j}`}>{p.rest ? '…' : ''}{p.name}{p.optional ? '?' : ''}: {sdkxTypeNodes(p.type, names, go)}</span>);
+          type.push(<span key={`p${j}`}>{p.rest ? '…' : ''}{p.name}{p.optional ? '?' : ''}: {sdkxTypeNodes(p.type, names, go)}</span>);
         });
         type.push(<span key="c">) {'=>'} </span>);
         type.push(<span key="r">{m.ret ? sdkxTypeNodes(m.ret, names, go) : 'void'}</span>);
@@ -1355,7 +1642,7 @@ export const SdkxMembers = ({ rows, names, go, descs }) => (
       const flag = m.optional ? <span className="sdkx-popt">optional</span> : m.index || m.method || sigOnly ? null : <span className="sdkx-preq">required</span>;
       return (
         <div key={i} className="sdkx-param">
-          <div className="sdkx-pline"><span className={`sdkx-pname${  sigOnly ? ' sdkx-anon' : ''}`}>{sigOnly ? (m.name === 'new' ? 'constructor' : 'callable') : (m.rest ? '…' : '') + m.name}</span><span className="sdkx-ptype">{type}</span>{flag}</div>
+          <div className="sdkx-pline"><span className={`sdkx-pname${sigOnly ? ' sdkx-anon' : ''}`}>{sigOnly ? (m.name === 'new' ? 'constructor' : 'callable') : (m.rest ? '…' : '') + m.name}</span><span className="sdkx-ptype">{type}</span>{flag}</div>
           {desc ? <div className="sdkx-pdesc">{sdkxMd(desc, '', true)}</div> : null}
         </div>
       );
@@ -1365,7 +1652,7 @@ export const SdkxMembers = ({ rows, names, go, descs }) => (
 
 export const SdkxDecl = ({ d, names, go, descs }) => {
   const T = toks => sdkxTypeNodes(toks, names, go);
-  const ref = (name, j) => (names.has(name) ? <a key={j} className="sdkx-tref" href={`#${  name}`} onClick={e => { e.preventDefault(); go(name); }}>{name}</a> : <code key={j}>{name}</code>);
+  const ref = (name, j) => (names.has(name) ? <a key={j} className="sdkx-tref" href={`#${name}`} onClick={e => { e.preventDefault(); go(name); }}>{name}</a> : <code key={j}>{name}</code>);
   const list = (items, render) => items.map((x, j) => [j ? (j === items.length - 1 ? ' and ' : ', ') : '', render(x, j)]);
   const incl = (items, own) => (items.length ? (
     <p className="sdkx-txt sdkx-incl">{own ? 'Also accepts' : 'Accepts'} every field of {list(items, (x, j) => <span key={j}>{ref(x.name, j)}{x.mode === 'partial' ? ' (all optional)' : ''}</span>)}.</p>
@@ -1447,7 +1734,7 @@ export const SdkxApi = ({ api, go }) => {
   const order = { function: 0, class: 1, const: 2, enum: 3, interface: 4, type: 5 };
   const exp = api.decls.filter(d => d.exported).slice().sort((a, b) => order[a.kind] - order[b.kind]);
   const rest = api.decls.filter(d => !d.exported);
-  const link = d => <a key={d.name} href={`#${  d.name}`} onClick={e => { e.preventDefault(); go(d.name); }}>{d.name}</a>;
+  const link = d => <a key={d.name} href={`#${d.name}`} onClick={e => { e.preventDefault(); go(d.name); }}>{d.name}</a>;
   return (
     <div>
       <div className="sdkx-index">
@@ -1736,178 +2023,28 @@ export declare class AcmeError extends Error {
 
 export default AcmeClient;
 `,
-    '/dist/index.mjs': `const VERSION = '2.4.0';
-const DEFAULT_BASE_URL = 'https://api.acme.example/v1';
-
-class AcmeError extends Error {
-  constructor(message, { status, code, requestId } = {}) {
-    super(message);
-    this.name = 'AcmeError';
-    this.status = status;
-    this.code = code;
-    this.requestId = requestId;
-  }
-}
-
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const enc = id => encodeURIComponent(String(id));
-
-class Resource {
-  constructor(client, path) {
-    this.client = client;
-    this.path = path;
-  }
-
-  list(params) {
-    return this.client.request('GET', this.path, { query: params });
-  }
-
-  retrieve(id) {
-    return this.client.request('GET', \`\${this.path}/\${enc(id)}\`);
-  }
-
-  async *iterate(params = {}) {
-    let cursor = params.cursor;
-    do {
-      const page = await this.list({ ...params, cursor });
-      yield* page.data;
-      cursor = page.hasMore ? page.nextCursor : null;
-    } while (cursor);
-  }
-}
-
-class Widgets extends Resource {
-  constructor(client) {
-    super(client, '/widgets');
-  }
-
-  create(params) {
-    return this.client.request('POST', this.path, { body: params });
-  }
-
-  update(id, params) {
-    return this.client.request('PATCH', \`\${this.path}/\${enc(id)}\`, { body: params });
-  }
-
-  archive(id) {
-    return this.client.request('POST', \`\${this.path}/\${enc(id)}/archive\`);
-  }
-}
-
-class Orders extends Resource {
-  constructor(client) {
-    super(client, '/orders');
-  }
-
-  create(params) {
-    return this.client.request('POST', this.path, { body: params });
-  }
-
-  cancel(id) {
-    return this.client.request('POST', \`\${this.path}/\${enc(id)}/cancel\`);
-  }
-}
-
-class Customers extends Resource {
-  constructor(client) {
-    super(client, '/customers');
-  }
-
-  create(params) {
-    return this.client.request('POST', this.path, { body: params });
-  }
-
-  update(id, params) {
-    return this.client.request('PATCH', \`\${this.path}/\${enc(id)}\`, { body: params });
-  }
-}
-
-class Webhooks {
-  async verify(payload, signature, secret) {
-    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-    const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
-    const hex = [...new Uint8Array(mac)].map(b => b.toString(16).padStart(2, '0')).join('');
-    if (hex.length !== signature.length) return false;
-    let diff = 0;
-    for (let i = 0; i < hex.length; i++) diff |= hex.charCodeAt(i) ^ signature.charCodeAt(i);
-    return diff === 0;
-  }
-
-  async constructEvent(payload, signature, secret) {
-    if (!(await this.verify(payload, signature, secret))) {
-      throw new AcmeError('Webhook signature does not match', { code: 'invalid_signature' });
-    }
-    return JSON.parse(payload);
-  }
-}
-
-class AcmeClient {
-  constructor(options = {}) {
-    if (!options.apiKey) throw new AcmeError('An apiKey is required', { code: 'missing_api_key' });
-    this.apiKey = options.apiKey;
-    this.baseUrl = (options.baseUrl || DEFAULT_BASE_URL).replace(/\\/+$/, '');
-    this.timeout = options.timeout ?? 30000;
-    this.maxRetries = options.maxRetries ?? 2;
-    this.fetch = options.fetch || globalThis.fetch.bind(globalThis);
-    this.widgets = new Widgets(this);
-    this.orders = new Orders(this);
-    this.customers = new Customers(this);
-    this.webhooks = new Webhooks();
-  }
-
-  async request(method, path, { query, body } = {}) {
-    const url = new URL(this.baseUrl + path);
-    if (query) {
-      for (const [key, value] of Object.entries(query)) {
-        if (value !== undefined && value !== null) url.searchParams.set(key, String(value));
-      }
-    }
-    for (let attempt = 0; ; attempt++) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), this.timeout);
-      try {
-        const res = await this.fetch(url, {
-          method,
-          headers: { Authorization: \`Bearer \${this.apiKey}\`, 'Content-Type': 'application/json', 'Acme-SDK': \`js/\${VERSION}\` },
-          body: body ? JSON.stringify(body) : undefined,
-          signal: controller.signal,
-        });
-        const data = res.status === 204 ? null : await res.json();
-        if (res.ok) return data;
-        if ((res.status === 429 || res.status >= 500) && attempt < this.maxRetries) {
-          await sleep(2 ** attempt * 500);
-          continue;
-        }
-        throw new AcmeError(data?.error?.message || res.statusText, {
-          status: res.status,
-          code: data?.error?.code,
-          requestId: res.headers.get('acme-request-id') || undefined,
-        });
-      } finally {
-        clearTimeout(timer);
-      }
-    }
-  }
-}
-
-export { AcmeClient, AcmeError, VERSION };
-export default AcmeClient;
-`,
     '/package.json': `{
   "name": "@acme/sdk",
   "version": "2.4.0",
   "description": "JavaScript SDK for the Acme API (example package).",
   "author": "Acme Inc.",
   "license": "MIT",
-  "type": "module",
-  "main": "dist/index.mjs",
-  "module": "dist/index.mjs",
+  "main": "dist/acme.min.js",
   "types": "dist/index.d.ts",
   "jsdelivr": "dist/acme.min.js",
   "unpkg": "dist/acme.min.js",
-  "files": ["dist"],
-  "keywords": ["acme", "api", "sdk", "example"],
-  "engines": { "node": ">=18" },
+  "files": [
+    "dist"
+  ],
+  "keywords": [
+    "acme",
+    "api",
+    "sdk",
+    "example"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {}
 }
 `,
@@ -1932,14 +2069,14 @@ export const sdkxDemoFetch = async (url, as) => {
     const text = typeof v === 'string' ? v : JSON.stringify(v);
     return as === 'buf' ? enc.encode(text).buffer : text;
   };
-  const api = `https://data.jsdelivr.com/v1/packages/npm/${  d.pkg}`;
-  const cdn = `https://cdn.jsdelivr.net/npm/${  d.pkg  }@`;
-  if (u.indexOf(`${api  }/resolved`) === 0) {
+  const api = `https://data.jsdelivr.com/v1/packages/npm/${d.pkg}`;
+  const cdn = `https://cdn.jsdelivr.net/npm/${d.pkg}@`;
+  if (u.indexOf(`${api}/resolved`) === 0) {
     const spec = decodeURIComponent((/specifier=([^&]*)/.exec(u) || [])[1] || '');
     return reply({ version: d.versions.indexOf(spec) !== -1 ? spec : d.latest });
   }
   if (u === api) return reply({ tags: { latest: d.latest }, versions: d.versions.map(version => ({ version })) });
-  if (u.indexOf(`${api  }@`) === 0) {
+  if (u.indexOf(`${api}@`) === 0) {
     return reply({ files: Object.keys(d.files).map(name => ({ name, size: enc.encode(d.files[name]).length })) });
   }
   if (u.indexOf(cdn) === 0) {
@@ -1951,7 +2088,7 @@ export const sdkxDemoFetch = async (url, as) => {
       return reply(ver === 'latest' ? body : body.split(d.latest).join(ver));
     }
   }
-  throw new Error(`HTTP 404 for ${  u}`);
+  throw new Error(`HTTP 404 for ${u}`);
 };
 
 export const SdkExplorer = props => {
@@ -1963,6 +2100,10 @@ export const SdkExplorer = props => {
   // title, description, docsUrl   override what package.json says.
   // defaultTab   overview | api | source | files
   // tabs         comma list to limit the tabs shown.
+  // packages     "npm:a, pypi:b, nuget:C, gem:d, go:e" -> one SDK per language with a switcher.
+  //              package also takes a registry prefix, e.g. package="pypi:requests".
+  // install      replaces the install tabs with a custom command.
+  // compact      "true" hides the facts row. cdn: "unpkg" loads npm files from unpkg.
   const raw = props || {};
   const idx = {};
   Object.keys(raw).forEach(key => { idx[String(key).toLowerCase().replace(/[^a-z0-9]/g, '')] = raw[key]; });
@@ -1975,17 +2116,34 @@ export const SdkExplorer = props => {
   };
   const urlProp = prop('url', 'src', 'sdk', 'sdkUrl', 'file', 'script');
   const pkgProp = prop('package', 'pkg', 'npm');
+  const listProp = prop('packages', 'sdks');
   const verProp = prop('version');
   const titleProp = prop('title', 'name');
   const descProp = prop('description', 'desc');
   const docsProp = prop('docsUrl', 'docs', 'documentation');
+  const installProp = prop('install', 'installCommand');
+  const cdnProp = prop('cdn').toLowerCase();
+  const compact = /^(true|1|yes)$/i.test(prop('compact'));
   const tabAlias = { overview: 'readme', readme: 'readme', api: 'api', reference: 'api', types: 'api', source: 'source', code: 'source', files: 'files' };
   const tabsProp = prop('tabs').toLowerCase().split(/[\s,]+/).map(x => tabAlias[x]).filter(Boolean);
   const defaultTab = tabAlias[prop('defaultTab', 'tab').toLowerCase()] || '';
+  // packages="npm:@acme/sdk, pypi:acme" shows one SDK per language behind a switcher;
+  // package="pypi:acme" shows a single non-npm package.
+  const specs = useMemo(() => sdkxSpecs(listProp), [listProp]);
+  const [pi, setPi] = useState(0);
+  const piSafe = Math.min(pi, Math.max(specs.length - 1, 0));
+  const pkgSpec = specs.length ? specs[piSafe] : sdkxSpec(pkgProp);
+  const reg = pkgSpec ? pkgSpec.reg : 'npm';
+  const activeName = pkgSpec ? pkgSpec.name : '';
+  const npmPkg = reg === 'npm' ? activeName : '';
+  const pkgVer = (pkgSpec && pkgSpec.ver) || verProp;
   // With no url or package, show the built-in Acme example (SDKX_DEMO) instead of an error.
-  const demo = !urlProp && !pkgProp;
-  const srcUrl = demo ? `https://cdn.jsdelivr.net/npm/${  SDKX_DEMO.pkg}` : urlProp;
+  const demo = !urlProp && !pkgProp && !specs.length;
+  const srcUrl = demo ? `https://cdn.jsdelivr.net/npm/${SDKX_DEMO.pkg}` : specs.length ? '' : urlProp;
   const get = demo ? sdkxDemoFetch : sdkxFetch;
+  const uidRef = useRef('');
+  if (!uidRef.current) uidRef.current = `sdkx${Math.random().toString(36).slice(2, 9)}`;
+  const uid = uidRef.current;
 
   const rootRef = useRef(null);
   const runRef = useRef(0);
@@ -2048,86 +2206,135 @@ export const SdkExplorer = props => {
     const live = () => run === runRef.current;
     const patch = p => { if (live()) setS(prev => ({ ...prev, ...p})); };
     const target = sdkxParseUrl(srcUrl);
-    const pkg = target.pkg || pkgProp;
-    const spec = picked || target.spec || verProp || '';
-    if (!srcUrl && !pkg) { setS({ status: 'error', error: 'missing' }); return undefined; }
-    setS({ status: 'loading', pkg, spec });
+    const pkg = target.pkg || npmPkg;
+    const spec = picked || target.spec || pkgVer || '';
     viewRun.current++;
     setView(null);
+    if (reg !== 'npm') {
+      setS({ status: 'loading', reg, pkg: activeName });
+      sdkxLoadReg(reg, activeName, picked || pkgVer, get).then(
+        r => patch({status: 'ready', reg, ...r}),
+        e => patch({ status: 'error', error: 'notfound', reg, pkg: activeName, detail: String((e && e.message) || e) }),
+      );
+      return () => { runRef.current++; };
+    }
+    if (!srcUrl && !pkg) { setS({ status: 'error', error: 'missing' }); return undefined; }
+    setS({ status: 'loading', pkg, spec });
     (async () => {
       let version = '';
       let pj = null;
       let files = null;
       let path = target.path;
-      const cdn = target.cdn || 'https://cdn.jsdelivr.net/npm/';
+      const cdn = target.cdn || (cdnProp === 'unpkg' ? 'https://unpkg.com/' : 'https://cdn.jsdelivr.net/npm/');
       if (pkg) {
         try {
-          const r = await get(`https://data.jsdelivr.com/v1/packages/npm/${  pkg  }/resolved?specifier=${  encodeURIComponent(spec || 'latest')}`, 'json');
+          const r = await get(`https://data.jsdelivr.com/v1/packages/npm/${pkg}/resolved?specifier=${encodeURIComponent(spec || 'latest')}`, 'json');
           version = (r && r.version) || '';
         } catch (e) {
-    // fall through to the next option
-  }
+          // unknown version or a network error: package.json below decides
+        }
         if (!version && /^\d+\.\d+\.\d+/.test(spec)) version = spec;
-        const at = `${pkg  }@${  version || spec || 'latest'}`;
+        const at = `${pkg}@${version || spec || 'latest'}`;
         const got = await Promise.all([
-          get(`https://cdn.jsdelivr.net/npm/${  at  }/package.json`, 'json').catch(() => null),
-          get(`https://data.jsdelivr.com/v1/packages/npm/${  pkg}`, 'json').catch(() => null),
-          version ? get(`https://data.jsdelivr.com/v1/packages/npm/${  pkg  }@${  version  }?structure=flat`, 'json').catch(() => null) : null,
+          get(`https://cdn.jsdelivr.net/npm/${at}/package.json`, 'json').catch(() => null),
+          get(`https://data.jsdelivr.com/v1/packages/npm/${pkg}`, 'json').catch(() => null),
+          version ? get(`https://data.jsdelivr.com/v1/packages/npm/${pkg}@${version}?structure=flat`, 'json').catch(() => null) : null,
         ]);
+        if (!live()) return;
         pj = got[0];
+        if (!version && !pj) {
+          patch({ status: 'error', error: 'notfound', reg: 'npm', pkg });
+          return;
+        }
         if (!version && pj && pj.version) version = pj.version;
         files = got[2] && Array.isArray(got[2].files) ? got[2].files.slice().sort((a, b) => a.name.localeCompare(b.name)) : null;
-        if (!path) path = sdkxEntry(pj) || '/index.js';
+        if (!path) path = sdkxEntry(pj, files) || '/index.js';
         const vers = got[1] && Array.isArray(got[1].versions) ? got[1].versions.map(v => (typeof v === 'string' ? v : v.version)).filter(Boolean) : [];
-        patch({ pkg, version, pj, files, path, versions: vers, tags: (got[1] && got[1].tags) || {}, base: `https://cdn.jsdelivr.net/npm/${  pkg  }@${  version || 'latest'}` });
+        patch({ pkg, version, pj, files, path, versions: vers, tags: (got[1] && got[1].tags) || {}, base: `https://cdn.jsdelivr.net/npm/${pkg}@${version || 'latest'}` });
       }
-      const fileUrl = pkg ? `${cdn + pkg  }@${  version || spec || 'latest'  }${path}` : target.url;
+      const fileUrl = pkg ? `${cdn}${pkg}@${version || spec || 'latest'}${path}` : target.url;
       patch({ fileUrl, path: path || target.url.split('?')[0].split('/').pop() });
       try {
         const buf = await get(fileUrl, 'buf');
         const code = new TextDecoder('utf-8').decode(buf);
-        const toks = code.length <= 3000000 ? sdkxTokenize(code) : null;
-        const analysis = sdkxAnalyze(code, toks);
+        // Token-level analysis only up to 400 KB; bigger bundles use sdkxAnalyze's regex checks
+        // so the page never freezes on load. The Source tab tokenizes when it is opened.
+        const analysis = sdkxAnalyze(code, code.length <= 400000 ? sdkxTokenize(code) : null);
         patch({ status: 'ready', code, bytes: buf.byteLength, analysis });
         const extra = await Promise.all([sdkxGzip(buf), sdkxSri(buf)]);
         patch({ gzip: extra[0], sri: extra[1] });
       } catch (e) {
-        patch({ status: 'ready', fileError: String((e && e.message) || e) });
+        patch({ status: 'ready', fileError: String((e && e.message) || e), fileStatus: e && e.status });
       }
       if (!pkg || !live()) return;
-      const base = `https://cdn.jsdelivr.net/npm/${  pkg  }@${  version || 'latest'}`;
+      const base = `https://cdn.jsdelivr.net/npm/${pkg}@${version || 'latest'}`;
       const rm = files ? files.find(f => /^\/readme(\.(md|markdown|txt))?$/i.test(f.name)) : { name: '/README.md' };
       if (rm) {
         get(base + rm.name, 'text').then(t => patch({ readme: t, readmePath: rm.name }), () => patch({ readme: '' }));
       } else patch({ readme: '' });
-      const tp = sdkxTypesPath(pj, files, path);
-      if (!tp) { patch({ dts: [] }); return; }
-      const seen = Object.create(null);
-      const dts = [];
-      const queue = [tp];
-      while (queue.length && dts.length < 12 && live()) {
-        const p = queue.shift();
-        if (seen[p]) continue;
-        seen[p] = 1;
+      let tp = sdkxTypesPath(pj, files, path);
+      let tbase = base;
+      let tfiles = files;
+      if (!tp && pkg.indexOf('@types/') !== 0) {
+        // No bundled types: try DefinitelyTyped (@types/name, or @types/scope__name).
+        const tname = `@types/${pkg.replace(/^@([^/]+)\//, '$1__')}`;
         try {
-          const text = await get(base + p, 'text');
-          const parsed = sdkxParseDts(text, p);
-          dts.push({ path: p, text, parsed });
-          parsed.refs.filter(r => r[0] === '.').forEach(r => {
-            const dir = p.replace(/[^/]*$/, '');
-            const q = new URL(r, `https://x${  dir}`).pathname.replace(/\.(m|c)?js$/, '');
-            const cand = [`${q  }.d.ts`, `${q  }/index.d.ts`, q];
-            const hit = files ? cand.find(c => files.some(f => f.name === c)) : cand[0];
-            if (hit && !seen[hit]) queue.push(hit);
-          });
+          const tr = await get(`https://data.jsdelivr.com/v1/packages/npm/${tname}/resolved?specifier=latest`, 'json');
+          if (tr && tr.version) {
+            const tg = await Promise.all([
+              get(`https://data.jsdelivr.com/v1/packages/npm/${tname}@${tr.version}?structure=flat`, 'json').catch(() => null),
+              get(`https://cdn.jsdelivr.net/npm/${tname}@${tr.version}/package.json`, 'json').catch(() => null),
+            ]);
+            tfiles = tg[0] && Array.isArray(tg[0].files) ? tg[0].files : null;
+            tp = sdkxTypesPath(tg[1] || {}, tfiles, '');
+            tbase = `https://cdn.jsdelivr.net/npm/${tname}@${tr.version}`;
+            if (tp) patch({ typesFrom: `${tname}@${tr.version}` });
+          }
         } catch (e) {
-          if (p === tp) patch({ dtsError: String((e && e.message) || e) });
+          // no @types package either
         }
       }
-      patch({ dts, dtsPath: tp });
+      if (!tp || !live()) {
+        patch({ dts: [] });
+        return;
+      }
+      const known = tfiles ? new Set(tfiles.map(f => f.name)) : null;
+      const seen = Object.create(null);
+      const dts = [];
+      let queue = [tp];
+      // Follow relative re-exports breadth-first, one parallel wave at a time, up to 24 files.
+      while (queue.length && dts.length < 24 && live()) {
+        const wave = queue.filter(p => {
+          if (seen[p]) return false;
+          seen[p] = 1;
+          return true;
+        }).slice(0, 24 - dts.length);
+        queue = [];
+        const got = await Promise.all(wave.map(p => get(tbase + p, 'text').then(text => ({ p, text }), e => ({ p, e }))));
+        got.forEach(g => {
+          if (g.e) {
+            if (g.p === tp) patch({ dtsError: String((g.e && g.e.message) || g.e) });
+            return;
+          }
+          const parsed = sdkxParseDts(g.text, g.p);
+          dts.push({ path: g.p, text: g.text, parsed });
+          const tripleSlash = (g.text.slice(0, 20000).match(/^\/\/\/\s*<reference\s+path="[^"]+"/gm) || []).map(x => {
+            const ref = x.replace(/^[^"]*"|"$/g, '');
+            return ref[0] === '.' ? ref : `./${ref}`;
+          });
+          parsed.refs.concat(tripleSlash).filter(r => r[0] === '.').forEach(r => {
+            const q = new URL(r, `https://x${g.p.replace(/[^/]*$/, '')}`).pathname;
+            const stem = q.replace(/(\.d)?\.[cm]?[jt]s$/, '');
+            const cand = /\.m[jt]s$/.test(q) ? [`${stem}.d.mts`, `${stem}.d.ts`] : /\.c[jt]s$/.test(q) ? [`${stem}.d.cts`, `${stem}.d.ts`] : [`${stem}.d.ts`, `${stem}.d.mts`, `${stem}/index.d.ts`, `${stem}/index.d.mts`, q];
+            const hit = known ? cand.find(c => known.has(c)) : cand[0];
+            if (hit && !seen[hit]) queue.push(hit);
+          });
+        });
+      }
+      if (live()) patch({ dts, dtsPath: tbase === base ? tp : '' });
     })();
     return () => { runRef.current++; };
-  }, [urlProp, pkgProp, verProp, picked]);
+  }, [srcUrl, npmPkg, reg, activeName, pkgVer, picked, cdnProp]);
 
   const api = useMemo(() => {
     if (!s.dts || !s.dts.length) return null;
@@ -2149,7 +2356,7 @@ export const SdkExplorer = props => {
 
   const go = name => {
     if (active !== 'api') { setTab('api'); setPendingGo(name); return; }
-    const el = rootRef.current && rootRef.current.querySelector(`[data-decl="${  name  }"]`);
+    const el = rootRef.current && rootRef.current.querySelector(`[data-decl="${name}"]`);
     if (!el) return;
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     el.classList.add('is-flash');
@@ -2161,11 +2368,12 @@ export const SdkExplorer = props => {
 
   const a = s.analysis || {};
   const pj = s.pj || null;
+  const other = !!s.reg && s.reg !== 'npm';
   const fileName = String(s.path || '').split('/').pop() || 'sdk.js';
   const pinned = s.fileUrl || srcUrl;
-  const title = titleProp || (pj && pj.name) || s.pkg || fileName;
-  const desc = descProp || (pj && pj.description && pj.description !== pj.name ? pj.description : '');
-  const author = pj && (typeof pj.author === 'string' ? pj.author.replace(/\s*[<(].*$/, '') : pj.author && pj.author.name);
+  const title = titleProp || (other ? s.title : pj && pj.name) || s.pkg || fileName;
+  const desc = descProp || (other ? s.desc : pj && pj.description && pj.description !== pj.name ? pj.description : '');
+  const author = other ? s.author : pj && (typeof pj.author === 'string' ? pj.author.replace(/\s*[<(].*$/, '') : pj.author && pj.author.name);
   const repo = sdkxSafeUrl(sdkxRepoUrl(pj));
   const homepage = pj && pj.homepage ? sdkxSafeUrl(pj.homepage) : '';
   const docsUrl = docsProp ? sdkxSafeUrl(docsProp, typeof window !== 'undefined' ? window.location.href : undefined) : '';
@@ -2174,24 +2382,26 @@ export const SdkExplorer = props => {
   const apiExports = api ? api.decls.filter(d => d.exported && d.kind !== 'type' && d.kind !== 'interface').map(d => d.name) : [];
   const names = (apiExports.length ? apiExports : a.exports || []).filter(n => n !== 'default' && n !== '*').slice(0, 6);
   const camel = String(s.pkg || title).replace(/^@[^/]+\//, '').replace(/[^a-zA-Z0-9]+(.)?/g, (_, c) => (c ? c.toUpperCase() : '')) || 'sdk';
-  const importLine = names.length > 3 ? `import {\n  ${  names.join(',\n  ')  },\n} from ` : names.length ? `import { ${  names.join(', ')  } } from ` : `import ${  camel  } from `;
+  const importLine = names.length > 3 ? `import {\n  ${names.join(',\n  ')},\n} from ` : names.length ? `import { ${names.join(', ')} } from ` : `import ${camel} from `;
 
-  const snippets = [];
-  if (s.pkg) {
-    snippets.push({ id: 'npm', label: 'npm', code: `npm install ${  s.pkg}` });
-    snippets.push({ id: 'yarn', label: 'yarn', code: `yarn add ${  s.pkg}` });
-    snippets.push({ id: 'pnpm', label: 'pnpm', code: `pnpm add ${  s.pkg}` });
-    snippets.push({ id: 'import', label: 'Import', lang: 'js', code: `${importLine + JSON.stringify(s.pkg)  };` });
+  let snippets = [];
+  if (other) snippets = s.snippets || [];
+  else if (s.pkg) {
+    snippets.push({ id: 'npm', label: 'npm', code: `npm install ${s.pkg}` });
+    snippets.push({ id: 'yarn', label: 'yarn', code: `yarn add ${s.pkg}` });
+    snippets.push({ id: 'pnpm', label: 'pnpm', code: `pnpm add ${s.pkg}` });
+    snippets.push({ id: 'import', label: 'Import', lang: 'js', code: `${importLine + JSON.stringify(s.pkg)};` });
   }
-  if (pinned && s.code !== undefined) {
+  if (!other && pinned && s.code !== undefined) {
     if (a.format === 'ES module') {
-      snippets.push({ id: 'cdn', label: 'CDN', lang: 'html', code: `<script type="module">\n  ${  importLine  }${JSON.stringify(pinned)  };\n</script>` });
+      snippets.push({ id: 'cdn', label: 'CDN', lang: 'html', code: `<script type="module">\n  ${importLine}${JSON.stringify(pinned)};\n</script>` });
     } else {
-      const tag = `<script\n  src="${  pinned  }"${  s.sri ? `\n  integrity="${  s.sri  }"\n  crossorigin="anonymous"` : ''  }\n></script>`;
-      const use = a.global ? `\n<script>\n  const ${  a.exports && a.exports.length ? `{ ${  a.exports.slice(0, 6).join(', ')  } }` : camel  } = window.${  a.global  };\n</script>` : '';
+      const tag = `<script\n  src="${pinned}"${s.sri ? `\n  integrity="${s.sri}"\n  crossorigin="anonymous"` : ''}\n></script>`;
+      const use = a.global ? `\n<script>\n  const ${a.exports && a.exports.length ? `{ ${a.exports.slice(0, 6).join(', ')} }` : camel} = window.${a.global};\n</script>` : '';
       snippets.push({ id: 'cdn', label: 'CDN', lang: 'html', code: tag + use });
     }
   }
+  if (installProp && !specs.length) snippets = [{ id: 'install', label: 'Install', code: installProp }];
   const snip = snippets.find(x => x.id === qs) || snippets[0];
 
   const save = f => sdkxSave(f.text, (f.path || fileName).split('/').pop(), /\.json$/.test(f.path) ? 'application/json' : 'text/javascript');
@@ -2210,11 +2420,29 @@ export const SdkExplorer = props => {
   };
   const closeView = () => { viewRun.current++; setView(null); };
 
+  const langs = specs.length > 1 ? (
+    <div className="sdkx-langs" role="group" aria-label="SDK language">
+      {specs.map((x, i) => (
+        <button key={`${x.reg}:${x.name}`} type="button" className={`sdkx-lang${i === piSafe ? ' is-on' : ''}`} aria-pressed={i === piSafe} onClick={() => { setPi(i); setPicked(''); setTab(''); setQs(''); }}>{x.label}</button>
+      ))}
+    </div>
+  ) : null;
+
+  if (s.status === 'error' && s.error === 'notfound') {
+    return (
+      <div className="sdkx" data-theme={dark ? 'dark' : 'light'}>
+        <style>{SDKX_CSS}</style>
+        {langs}
+        <div className="sdkx-err" role="alert"><b>Package not found</b><code>{s.pkg}</code> isn’t on {(SDKX_REGS[s.reg] || SDKX_REGS.npm).site}, or it’s private. Only public packages can be shown, so check the name in the <code>package</code> prop.</div>
+      </div>
+    );
+  }
+
   if (s.status === 'error' && s.error === 'missing') {
     return (
       <div className="sdkx" data-theme={dark ? 'dark' : 'light'}>
         <style>{SDKX_CSS}</style>
-        <div className="sdkx-err"><b>No SDK URL</b>Add a <code>url</code> prop, for example <code>{'<SdkExplorer url="https://cdn.jsdelivr.net/npm/<package>/dist/sdk.min.js" />'}</code></div>
+        <div className="sdkx-err" role="alert"><b>No SDK URL</b>Add a <code>url</code> prop, for example <code>{'<SdkExplorer url="https://cdn.jsdelivr.net/npm/<package>/dist/sdk.min.js" />'}</code></div>
       </div>
     );
   }
@@ -2223,19 +2451,32 @@ export const SdkExplorer = props => {
   const facts = [];
   if (!loading) {
     const ex = apiExports.length ? apiExports : a.exports || [];
-    if (s.bytes !== undefined) facts.push({ l: 'Size', v: sdkxBytes(s.bytes) + (a.minified ? ' min' : '') });
+    if (other) facts.push(...(s.facts || []));
+    if (s.bytes !== undefined) facts.push({ l: 'Size', v: sdkxBytes(s.bytes) + (a.minified ? ' min' : ''), t: s.path });
     if (s.gzip) facts.push({ l: 'Gzipped', v: sdkxBytes(s.gzip) });
+    if (!other && s.files && s.files.length) facts.push({ l: 'Unpacked', v: sdkxBytes(s.files.reduce((n, f) => n + (f.size || 0), 0)), t: `${s.files.length} files` });
     if (a.format) facts.push({ l: 'Format', v: a.format });
-    if (a.global) facts.push({ l: 'Global', v: `window.${  a.global}`, mono: 1 });
-    if (ex.length) facts.push({ l: ex.length === 1 ? 'Export' : 'Exports', v: ex.length <= 2 ? ex.join(', ') : `${ex.length  } exports`, mono: ex.length <= 2, t: ex.join(', ') });
+    if (a.global) facts.push({ l: 'Global', v: `window.${a.global}`, mono: 1 });
+    if (ex.length) facts.push({ l: ex.length === 1 ? 'Export' : 'Exports', v: ex.length <= 2 ? ex.join(', ') : `${ex.length} exports`, mono: ex.length <= 2, t: ex.join(', ') });
     if (deps) facts.push({ l: 'Dependencies', v: String(deps.length), t: deps.join(', ') });
   }
-  const license = pj && pj.license ? (typeof pj.license === 'string' ? pj.license : pj.license.type) : '';
-  const qsBar = snippets.map(x => <button key={x.id} type="button" className={`sdkx-ctab${  snip && x.id === snip.id ? ' is-on' : ''}`} onClick={() => setQs(x.id)}>{x.label}</button>);
+  const license = other ? s.license : pj && pj.license ? (typeof pj.license === 'string' ? pj.license : pj.license.type) : '';
+  const qsBar = snippets.map(x => <button key={x.id} type="button" className={`sdkx-ctab${snip && x.id === snip.id ? ' is-on' : ''}`} aria-pressed={!!snip && x.id === snip.id} onClick={() => setQs(x.id)}>{x.label}</button>);
+  const onTabKey = e => {
+    // Arrow keys, Home and End move between tabs (WAI-ARIA tabs pattern).
+    if (['ArrowRight', 'ArrowLeft', 'Home', 'End'].indexOf(e.key) === -1 || !shownTabs.length) return;
+    e.preventDefault();
+    const at = shownTabs.findIndex(t => t.id === active);
+    const n = e.key === 'Home' ? 0 : e.key === 'End' ? shownTabs.length - 1 : (at + (e.key === 'ArrowRight' ? 1 : -1) + shownTabs.length) % shownTabs.length;
+    setTab(shownTabs[n].id);
+    const el = rootRef.current && rootRef.current.querySelector(`#${uid}-tab-${shownTabs[n].id}`);
+    if (el) el.focus();
+  };
 
   return (
-    <div className="sdkx" data-theme={dark ? 'dark' : 'light'} ref={rootRef}>
+    <div className="sdkx" data-theme={dark ? 'dark' : 'light'} ref={rootRef} aria-busy={loading || undefined}>
       <style>{SDKX_CSS}</style>
+      {langs}
       <div className="sdkx-head">
         <div className="sdkx-id">
           <div className="sdkx-name">
@@ -2248,16 +2489,17 @@ export const SdkExplorer = props => {
               </span>
             ) : s.version ? <span className="sdkx-ver">v{s.version}</span> : null}
             {isLatest && !(s.versions && s.versions.length > 1) ? <span className="sdkx-tag sdkx-tag--ok">latest</span> : null}
-            {api ? <span className="sdkx-tsb" title="Ships TypeScript type definitions">TS</span> : null}
+            {api ? <span className="sdkx-tsb" title={s.typesFrom ? `Types from ${s.typesFrom}` : 'Ships TypeScript type definitions'}>TS</span> : null}
           </div>
           {desc ? <p className="sdkx-desc">{desc}</p> : null}
           {loading ? null : (
             <div className="sdkx-by">
               {author ? <span>by {author}</span> : null}
               {license ? <span>{license} license</span> : null}
-              {s.pkg && !demo ? <a href={`https://www.npmjs.com/package/${  s.pkg}`} target="_blank" rel="noopener noreferrer">npm {'↗'}</a> : null}
-              {s.pkg && !demo ? <a href={`https://www.jsdelivr.com/package/npm/${  s.pkg}`} target="_blank" rel="noopener noreferrer">jsDelivr {'↗'}</a> : null}
+              {s.pkg && !demo && !other ? <a href={`https://www.npmjs.com/package/${s.pkg}`} target="_blank" rel="noopener noreferrer">npm {'↗'}</a> : null}
+              {s.pkg && !demo && !other ? <a href={`https://www.jsdelivr.com/package/npm/${s.pkg}`} target="_blank" rel="noopener noreferrer">jsDelivr {'↗'}</a> : null}
               {demo ? <span>Example package</span> : null}
+              {other ? (s.links || []).map(l => <a key={l[0]} href={l[1]} target="_blank" rel="noopener noreferrer">{l[0]} {'↗'}</a>) : null}
               {repo ? <a href={repo} target="_blank" rel="noopener noreferrer">Repository {'↗'}</a> : null}
               {homepage && homepage !== repo ? <a href={homepage} target="_blank" rel="noopener noreferrer">Homepage {'↗'}</a> : null}
               {!s.pkg && pinned ? <span>{pinned.replace(/^https?:\/\//, '').split('/')[0]}</span> : null}
@@ -2266,30 +2508,30 @@ export const SdkExplorer = props => {
         </div>
         <div className="sdkx-actions">
           {docsUrl ? <a className="sdkx-btn" href={docsUrl} target="_blank" rel="noopener noreferrer">Documentation {'↗'}</a> : null}
-          <button type="button" className="sdkx-btn" disabled={s.code === undefined} onClick={() => save({ text: s.code, path: fileName })}>{'↓'} Download</button>
-          {demo ? null : <SdkxCopyBtn className="sdkx-btn" text={pinned} label="Copy URL" />}
+          {other ? null : <button type="button" className="sdkx-btn" disabled={s.code === undefined} onClick={() => save({ text: s.code, path: fileName })}>{'↓'} Download</button>}
+          {demo || other ? null : <SdkxCopyBtn className="sdkx-btn" text={pinned} label="Copy URL" />}
         </div>
       </div>
 
-      {loading ? <div className="sdkx-facts"><div className="sdkx-skel" style={{ width: 320 }} /></div> : facts.length ? (
+      {compact ? null : loading ? <div className="sdkx-facts"><div className="sdkx-skel" style={{ width: 320 }} /></div> : facts.length ? (
         <div className="sdkx-facts">
           {facts.map(f => <div key={f.l} className="sdkx-fact" title={f.t || undefined}><span>{f.l}</span><b className={f.mono ? 'sdkx-mono' : undefined}>{f.v}</b></div>)}
         </div>
       ) : null}
 
-      {demo ? <p className="sdkx-note">This is a built-in example package. Set the <code>url</code> or <code>package</code> prop to show your own SDK.</p> : null}
+      {demo ? <p className="sdkx-note">This is a built-in example package. Set the <code>package</code>, <code>packages</code> or <code>url</code> prop to show your own SDK.</p> : null}
 
       {s.fileError ? (
-        <div className="sdkx-err">
+        <div className="sdkx-err" role="alert">
           <b>Couldn’t load the SDK file</b>
-          {s.fileError}. The server has to allow cross-origin requests (CORS) for a docs page to read it; jsDelivr and unpkg both do.
+          {s.fileStatus === 404 ? <span><code>{s.path}</code> isn’t in this version of the package. Set <code>url</code> to the file you want to show.</span> : <span>{s.fileError}. The server has to allow cross-origin requests (CORS) for a docs page to read it; jsDelivr and unpkg both do.</span>}
         </div>
       ) : null}
 
       {snip ? (
         <div className="sdkx-qs">
           <SdkxCode code={snip.code} lang={snip.lang || 'bash'} bar={qsBar} />
-          {snip.id === 'cdn' && s.sri && a.format !== 'ES module' ? <p className="sdkx-note">Pinned to {s.version ? `v${  s.version}` : 'this exact file'} with a Subresource Integrity hash, so browsers refuse the script if its bytes ever change.</p> : null}
+          {snip.id === 'cdn' && s.sri && a.format !== 'ES module' ? <p className="sdkx-note">Pinned to {s.version ? `v${s.version}` : 'this exact file'} with a Subresource Integrity hash, so browsers refuse the script if its bytes ever change.</p> : null}
         </div>
       ) : null}
 
@@ -2297,15 +2539,16 @@ export const SdkExplorer = props => {
         <div><div className="sdkx-skel" /><div className="sdkx-skel" style={{ width: '80%' }} /><div className="sdkx-skel" style={{ width: '60%' }} /></div>
       ) : shownTabs.length ? (
         <div>
-          <div className="sdkx-tabs" role="tablist">
+          <div className="sdkx-tabs" role="tablist" aria-label="Package details">
             {shownTabs.map(t => (
-              <button key={t.id} type="button" role="tab" aria-selected={t.id === active} className={`sdkx-tab${  t.id === active ? ' is-on' : ''}`} onClick={() => setTab(t.id)}>
+              <button key={t.id} type="button" role="tab" id={`${uid}-tab-${t.id}`} aria-selected={t.id === active} aria-controls={`${uid}-panel`} tabIndex={t.id === active ? 0 : -1} onKeyDown={onTabKey} className={`sdkx-tab${t.id === active ? ' is-on' : ''}`} onClick={() => setTab(t.id)}>
                 {t.label}{t.n ? <small>{t.n}</small> : null}
               </button>
             ))}
           </div>
-          <SdkxBoundary key={`${active  }|${  s.version || ''}`} fallback="Try another tab, or open the file from the Files tab.">
-          {active === 'readme' ? <div className="sdkx-md">{sdkxMd(s.readme, s.base ? `${s.base  }/` : '', false, { shift: 1, dropTitle: true })}</div> : null}
+          <div role="tabpanel" id={`${uid}-panel`} aria-labelledby={`${uid}-tab-${active}`} tabIndex={0}>
+          <SdkxBoundary key={`${active}|${s.version || ''}`} fallback="Try another tab, or open the file from the Files tab.">
+          {active === 'readme' ? <div className="sdkx-md">{sdkxMd(s.readme, s.base ? `${s.base}/` : '', false, { shift: 1, dropTitle: true })}</div> : null}
           {active === 'api' && api ? <SdkxApi api={api} go={go} /> : null}
           {active === 'source' ? (
             view ? (
@@ -2325,9 +2568,9 @@ export const SdkExplorer = props => {
                       <td style={{ textAlign: 'left' }}><code>{f.name.slice(1)}</code>{f.name === s.path ? <span className="sdkx-fnote">SDK file</span> : f.name === s.dtsPath ? <span className="sdkx-fnote">types</span> : null}</td>
                       <td style={{ textAlign: 'right' }}><span className="sdkx-fsize">{sdkxBytes(f.size)}</span></td>
                       <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                        {sdkxIsText(f.name) && f.size < 5000000 ? <button type="button" className="sdkx-linkbtn" onClick={() => openFile(f)}>View</button> : null}
-                        {!demo && sdkxIsText(f.name) && f.size < 5000000 ? ' · ' : null}
-                        {demo ? null : <a href={s.base + f.name} target="_blank" rel="noopener noreferrer">Open {'↗'}</a>}
+                        {!other && sdkxIsText(f.name) && f.size < 5000000 ? <button type="button" className="sdkx-linkbtn" onClick={() => openFile(f)}>View</button> : null}
+                        {!demo && !other && sdkxIsText(f.name) && f.size < 5000000 ? ' · ' : null}
+                        {demo ? null : <a href={other ? sdkxSafeUrl(f.url) || undefined : s.base + f.name} target="_blank" rel="noopener noreferrer">{other ? 'Download' : 'Open'} {'↗'}</a>}
                       </td>
                     </tr>
                   ))}
@@ -2336,6 +2579,7 @@ export const SdkExplorer = props => {
             </div>{!allFiles && s.files.length > 150 ? <p className="sdkx-note"><button type="button" className="sdkx-linkbtn" onClick={() => setAllFiles(true)}>Show all {s.files.length.toLocaleString()} files</button></p> : null}</div>
           ) : null}
           </SdkxBoundary>
+          </div>
         </div>
       ) : null}
     </div>
